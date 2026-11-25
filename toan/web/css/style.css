@@ -217,3 +217,11 @@ table.list td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .topbar, .sticky-submit, .btn { display: none !important; }
   body { background: #fff; }
 }
+
+/* ===== Đề thi (TIMO): chủ đề, câu điền đáp án, hình, phần tiếng Anh ===== */
+h3.topic { margin: 18px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 1rem; }
+.fill-row { gap: 8px; align-items: center; margin-top: 4px; }
+.fill-row input.fill-in { flex: 1; max-width: 260px; font-size: 1.05rem; }
+.q .en { display: block; margin-top: 4px; color: var(--muted); font-size: .9em; font-style: italic; }
+.q img.fig, .explain img.fig { display: block; max-width: min(100%, 460px); height: auto; margin: 8px auto; padding: 4px; background: #fff; border-radius: 8px; }
+.timer.warn { background: var(--warn-soft); color: var(--warn); }

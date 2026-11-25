@@ -45,4 +45,21 @@ window.TOC = [
     { id: "c5-lt1", title: "Luyện tập chung (Bài 17–19)", ready: true },
     { id: "c5-on",  title: "Ôn tập chương V", ready: true },
   ]},
+  // Đề thi ôn luyện (kind "exam") – chapter 100 để không trùng số chương của Tập 2
+  { chapter: 100, title: "🏆 Ôn thi Olympic Toán TIMO – Khối 7", dir: "timo", units: [
+    { id: "timo-vl1", title: "TIMO Vòng loại – Đề số 1", ready: true },
+    { id: "timo-vl2", title: "TIMO Vòng loại – Đề số 2", ready: true },
+    { id: "timo-vl3", title: "TIMO Vòng loại – Đề số 3", ready: true },
+    { id: "timo-vl4", title: "TIMO Vòng loại – Đề số 4", ready: true },
+    { id: "timo-vl5", title: "TIMO Vòng loại – Đề số 5", ready: true },
+    { id: "timo-vl6", title: "TIMO Vòng loại – Đề số 6", ready: true },
+    { id: "timo-vl7", title: "TIMO Vòng loại – Đề số 7", ready: true },
+    { id: "timo-qg1", title: "TIMO Vòng quốc gia – Đề số 1", ready: true },
+    { id: "timo-qg2", title: "TIMO Vòng quốc gia – Đề số 2", ready: true },
+    { id: "timo-qg3", title: "TIMO Vòng quốc gia – Đề số 3", ready: true },
+    { id: "timo-qg4", title: "TIMO Vòng quốc gia – Đề số 4", ready: true },
+    { id: "timo-qg5", title: "TIMO Vòng quốc gia – Đề số 5", ready: true },
+    { id: "timo-qg6", title: "TIMO Vòng quốc gia – Đề số 6", ready: true },
+    { id: "timo-qg7", title: "TIMO Vòng quốc gia – Đề số 7", ready: true },
+  ]},
 ];

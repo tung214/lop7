@@ -215,5 +215,6 @@ Trạng thái (chưa làm / đang làm / chờ chấm / hoàn thành / quá hạ
 - [x] **Chương IV** – 9 đơn vị trong `web/content/c4/` (Bài 12–16, 3 Luyện tập chung, Ôn tập chương), hình vẽ SVG; đã soát đáp án độc lập.
 - [x] **Chương V** – 5 đơn vị trong `web/content/c5/` (Bài 17–19, Luyện tập chung, Ôn tập chương), biểu đồ quạt / đoạn thẳng SVG; đã soát đáp án độc lập.
 - → **Toàn bộ Tập 1 đã có nội dung** (33 đơn vị).
+- [x] **Ôn thi Olympic TIMO Khối 7** – 14 đề trong `web/content/timo/` (7 Vòng loại trắc nghiệm 60 phút, 7 Vòng quốc gia điền đáp án 90 phút; 350 câu, lời giải chi tiết, 58 hình cắt từ `docs/TIMOK7.pdf`). Web có thêm kiểu đề `kind: "exam"` (đếm ngược, tự nộp khi hết giờ, không xáo đáp án, điểm /100) và câu `fill` chấm tự động (phụ huynh sửa được kết quả). Định dạng: `FORMAT.md`.
 
 Thêm chương mới: tạo thư mục `web/content/c<N>/`, các file `<id>.js` theo `FORMAT.md`; trong `web/content/toc.js` thêm `dir: "c<N>"` cho chương và đổi `ready: true`; chạy `node web/tools/validate.js`.

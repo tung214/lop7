@@ -61,7 +61,15 @@ async function imageToDataUrl(src) {
 const scoreBadge = a => {
   if (a.status === 'pending') return `<span class="badge warn">Chờ chấm tự luận · TN ${fmt(a.mcqResult?.score)}đ</span>`;
   const cls = a.score >= 8 ? 'good' : a.score >= 5 ? 'accent' : 'bad';
-  return `<span class="badge ${cls}">${fmt(a.score)} điểm</span>`;
+  return `<span class="badge ${cls}">${fmt(a.score)} điểm${Content.isExam(a.lessonId) ? ` (${scoreShort(a)})` : ''}</span>`;
+};
+// Điểm ngắn gọn: đề thi TIMO hiện theo thang của đề (vd 72/100), bài thường theo thang 10
+const scoreShort = a => Content.isExam(a.lessonId) && a.mcqResult ? `${Grade.examPoints(a)}/${Grade.examMax(a)}` : fmt(a.score);
+const TOPICS = { logic: 'Tư duy logic', algebra: 'Số học / Đại số', number: 'Lý thuyết số', geometry: 'Hình học', combi: 'Tổ hợp' };
+// Tiêu đề chủ đề khi chủ đề đổi (đề thi TIMO chia 5 chủ đề × 5 câu)
+const topicHead = (items, i) => {
+  const t = Content.get(items[i].ref)?.q.topic, prev = i ? Content.get(items[i - 1].ref)?.q.topic : null;
+  return t && t !== prev ? `<h3 class="topic">${esc(TOPICS[t] || t)}</h3>` : '';
 };
 const statusBadge = st => {
   const cls = { done: 'good', pending: 'warn', overdue: 'bad', retry: 'bad', doing: 'accent', todo: '' }[st] || '';
@@ -223,7 +231,7 @@ async function viewHome() {
       const L = Content.lessons[u.id];
       const sets = ready ? L.sets.map(st => {
         const b = best[st.id];
-        return `<span class="badge ${b ? (b.status === 'pending' ? 'warn' : b.score >= 8 ? 'good' : 'accent') : ''}">${esc(st.advanced ? 'Đề 4★' : st.name)}${b ? ' · ' + (b.status === 'pending' ? 'chờ chấm' : fmt(b.score)) : ''}</span>`;
+        return `<span class="badge ${b ? (b.status === 'pending' ? 'warn' : b.score >= 8 ? 'good' : 'accent') : ''}">${esc(st.advanced ? 'Đề 4★' : st.name)}${b ? ' · ' + (b.status === 'pending' ? 'chờ chấm' : scoreShort(b)) : ''}</span>`;
       }).join('') : '';
       const pending = at.filter(a => a.status === 'pending').length;
       html += `<div class="unit ${ready ? '' : 'disabled'}">
@@ -273,13 +281,14 @@ async function viewLesson(id, query) {
     if (!(await Store.get('reads', rid))) await Store.put('reads', { id: rid, studentId: s.studentId, lessonId: id, at: Store.now() }).catch(() => { });
   }
   const best = bestBy(attempts, a => a.setId);
+  const exam = L.kind === 'exam';
   const baseDone = L.sets.filter(x => !x.advanced).every(x => best[x.id]);
   const goodBase = L.sets.filter(x => !x.advanced).some(x => best[x.id] && best[x.id].score >= 8);
   const setBtn = st => {
     const b = best[st.id];
     const locked = isStudent && st.advanced && !goodBase;
-    const info = b ? (b.status === 'pending' ? 'chờ chấm' : `cao nhất ${fmt(b.score)}đ`) : 'chưa làm';
-    const meta = `${st.mcq.length} trắc nghiệm · ${(st.essay || []).length} tự luận`;
+    const info = b ? (b.status === 'pending' ? 'chờ chấm' : `cao nhất ${scoreShort(b)}${exam ? '' : 'đ'}`) : (exam ? `${L.exam?.minutes || ''} phút · bấm để bắt đầu` : 'chưa làm');
+    const meta = [(st.mcq || []).length && `${st.mcq.length} trắc nghiệm`, (st.fill || []).length && `${st.fill.length} điền đáp án`, !exam && `${(st.essay || []).length} tự luận`].filter(Boolean).join(' · ');
     if (!isStudent) return `<a class="btn" href="#/lesson/${id}?preview=${st.id}">${esc(st.name)}<small>${meta}</small></a>`;
     return locked ? `<button class="btn" disabled>🔒 ${esc(st.name)}<small>Đạt ≥ 8đ ở Đề 1–3 để mở</small></button>`
       : `<a class="btn ${b ? '' : 'primary'}" href="#/quiz/${id}/${st.id}">${esc(st.name)}<small>${info}</small></a>`;
@@ -287,7 +296,7 @@ async function viewLesson(id, query) {
   const pages = [L.sgkPages && `SGK tr.${L.sgkPages.join('–')}`, L.sbtPages && `SBT tr.${L.sbtPages.join('–')}`].filter(Boolean).join(' · ');
   $app.innerHTML = `
     <div class="card theory">
-      <p class="small muted"><a href="#/${isStudent ? '' : 'toc'}">← Mục lục</a> · Chương ${L.chapter}${pages ? ' · ' + pages : ''}</p>
+      <p class="small muted"><a href="#/${isStudent ? '' : 'toc'}">← Mục lục</a> · ${exam ? esc(L.exam?.round || 'Đề thi') : `Chương ${L.chapter}`}${pages ? ' · ' + pages : ''}</p>
       <h1>${esc(L.title)}</h1>
       ${(L.objectives || []).length ? `<p class="small muted">🎯 ${L.objectives.map(esc).join(' · ')}</p>` : ''}
       ${(L.theory || []).map(t => `<h3>${t.heading}</h3><div>${t.html}</div>`).join('')}
@@ -296,9 +305,10 @@ async function viewLesson(id, query) {
     ${(L.examples || []).length ? `<div class="card"><h2>📝 Ví dụ giải mẫu</h2>${L.examples.map((e, i) => `
       <details class="example"><summary>Ví dụ ${i + 1}: <span>${e.q}</span></summary><div style="margin-top:8px">${e.solution}</div></details>`).join('')}
       <p class="small muted">Bấm vào từng ví dụ để xem lời giải. Hãy tự làm trước rồi mới xem nhé!</p></div>` : ''}
-    <div class="card" id="sets"><h2>✍️ Làm bài tập</h2>
+    <div class="card" id="sets"><h2>✍️ ${exam ? 'Làm bài thi' : 'Làm bài tập'}</h2>
+      ${exam && isStudent ? `<p class="small muted">Khi bấm vào đề, đồng hồ bắt đầu đếm ngược ${L.exam?.minutes || ''} phút; hết giờ bài tự nộp. Chuẩn bị giấy nháp trước nhé!</p>` : ''}
       <div class="setpick">${L.sets.map(setBtn).join('')}
-        ${isStudent && L.sets.length ? (baseDone ? `<a class="btn" href="#/quiz/${id}/mix">🔀 Đề trộn<small>ôn câu từng sai</small></a>`
+        ${isStudent && L.sets.length && !exam ? (baseDone ? `<a class="btn" href="#/quiz/${id}/mix">🔀 Đề trộn<small>ôn câu từng sai</small></a>`
       : `<button class="btn" disabled>🔒 Đề trộn<small>Làm xong Đề 1–3 để mở</small></button>`) : ''}
       </div></div>
     <div id="preview"></div>`;
@@ -311,16 +321,22 @@ async function viewLesson(id, query) {
 function renderPreview(lessonId, setId) {
   const st = Content.set(lessonId, setId); if (!st) return;
   const box = $app.querySelector('#preview');
+  const items = [...(st.mcq || []), ...(st.fill || [])].map(q => ({ ref: lessonId + '/' + q.id }));
   box.innerHTML = `<div class="card"><h2>Xem trước: ${esc(st.name)} <span class="badge">có đáp án</span></h2>
-    ${st.mcq.map((q, i) => `<div class="q"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${q.q}</span> <span class="badge">${levelText(q.level)}</span></div>
+    ${(st.mcq || []).map((q, i) => `${topicHead(items, i)}<div class="q"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${q.q}</span>${q.level ? ` <span class="badge">${levelText(q.level)}</span>` : ''}</div>
       <div class="opts">${q.options.map((o, k) => `<div class="opt ${k === q.answer ? 'correct' : ''}"><span class="letter">${LETTERS[k]}.</span><span>${o}</span></div>`).join('')}</div>
       <div class="explain">${q.explain}<div class="small muted">Nguồn: ${esc(q.source || '')}</div></div></div>`).join('')}
+    ${(st.fill || []).map((q, i) => { const n = (st.mcq || []).length + i; return `${topicHead(items, n)}<div class="q"><div class="qhead"><span class="qnum">Câu ${n + 1}.</span><span>${q.q}</span>${q.level ? ` <span class="badge">${levelText(q.level)}</span>` : ''}</div>
+      <div class="opt correct"><span>Đáp án: <b>${fillShown(q)}</b></span></div>
+      <div class="explain">${q.explain}<div class="small muted">Nguồn: ${esc(q.source || '')}</div></div></div>`; }).join('')}
     ${(st.essay || []).map((e, i) => `<div class="q"><div class="qhead"><span class="qnum">Tự luận ${i + 1} (${fmt(e.maxPoints)}đ).</span><span>${e.q}</span></div>
       <div class="model"><b>Lời giải mẫu:</b><br>${e.modelAnswer}</div>
       <p class="small"><b>Thang điểm:</b> ${e.rubric.map(r => `${r.text} (${fmt(r.pts)}đ)`).join('; ')}</p></div>`).join('')}</div>`;
   math(box); box.scrollIntoView({ behavior: 'smooth' });
 }
 const levelText = l => ({ de: 'Dễ', vua: 'Vừa', kho: 'Khó' }[l] || l);
+// Đáp án câu điền để hiển thị: `shown` (có thể là KaTeX) hoặc các đáp án chấp nhận
+const fillShown = q => (q.shown || q.answers.map(esc).join(' hoặc ')) + (q.unit ? ' ' + esc(q.unit) : '');
 
 // ================= LÀM BÀI =================
 async function viewQuiz(lessonId, setId, query) {
@@ -350,13 +366,24 @@ async function viewQuiz(lessonId, setId, query) {
     saveTimer = setTimeout(() => Store.put('drafts', { id: draftId, studentId: s.studentId, url, attempt }).catch(e => toast(e.message)), 600);
   };
 
+  const exam = L.kind === 'exam';
+  attempt.items.fill ||= []; attempt.fill ||= {};
+  const allItems = [...attempt.items.mcq, ...attempt.items.fill];
   const mcqHtml = attempt.items.mcq.map((it, i) => {
     const c = Content.get(it.ref); if (!c) return '';
-    return `<div class="q" data-ref="${esc(it.ref)}"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${c.q.q}</span></div>
+    return `${topicHead(allItems, i)}<div class="q" data-ref="${esc(it.ref)}"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${c.q.q}</span></div>
       <div class="opts">${it.perm.map((orig, d) => `
         <label class="opt ${attempt.answers[it.ref] === d ? 'chosen' : ''}"><input type="radio" name="${esc(it.ref)}" value="${d}" ${attempt.answers[it.ref] === d ? 'checked' : ''}>
           <span class="letter">${LETTERS[d]}.</span><span>${c.q.options[orig]}</span></label>`).join('')}</div></div>`;
   }).join('');
+  const nM = attempt.items.mcq.length;
+  const fillHtml = attempt.items.fill.map((it, i) => {
+    const c = Content.get(it.ref); if (!c) return '';
+    return `${topicHead(allItems, nM + i)}<div class="q" data-fill="${esc(it.ref)}"><div class="qhead"><span class="qnum">Câu ${nM + i + 1}.</span><span>${c.q.q}</span></div>
+      <div class="row fill-row"><b>Đáp án:</b><input type="text" class="fill-in" autocomplete="off" value="${esc(attempt.fill[it.ref] || '')}" placeholder="VD: 12 · 2,5 · 3/4">${c.q.unit ? `<span class="muted">${esc(c.q.unit)}</span>` : ''}</div></div>`;
+  }).join('');
+  const nQ = allItems.length;
+  const answered = () => Object.keys(attempt.answers).length + attempt.items.fill.filter(it => (attempt.fill[it.ref] || '').trim()).length;
   const essayHtml = attempt.items.essay.map((it, i) => {
     const c = Content.get(it.ref); if (!c) return '';
     const ans = attempt.essay[it.ref] || {};
@@ -370,18 +397,33 @@ async function viewQuiz(lessonId, setId, query) {
   $app.innerHTML = `<div class="card">
     <p class="small muted"><a href="#/lesson/${lessonId}">← ${esc(L.title)}</a></p>
     <div class="row"><h1 style="margin:0">${esc(Grade.setName(lessonId, setId))}</h1><span class="spacer"></span><span class="badge accent timer" id="timer">00:00</span></div>
-    <p class="small muted">${attempt.items.mcq.length} câu trắc nghiệm${attempt.items.essay.length ? ` (${attempt.items.essay.length ? 7 : 10} điểm) + ${attempt.items.essay.length} câu tự luận (3 điểm)` : ' (10 điểm)'}. Câu hỏi xếp từ dễ đến khó. Bài được lưu nháp tự động.</p>
-    <h2 style="margin-top:14px">Phần 1. Trắc nghiệm</h2>${mcqHtml}
-    ${essayHtml ? `<h2 style="margin-top:18px">Phần 2. Tự luận</h2>${essayHtml}` : ''}
+    ${exam ? `<p class="small muted">${nQ} câu · ${L.exam?.minutes} phút · mỗi câu đúng ${L.exam?.points || 4} điểm (tối đa ${nQ * (L.exam?.points || 4)}). ${attempt.items.fill.length ? 'Ghi đáp số vào ô (phân số viết dạng 3/4, số thập phân dùng dấu phẩy hoặc chấm).' : 'Chọn một đáp án cho mỗi câu.'} Hết giờ bài tự nộp. Bài được lưu nháp tự động.</p>
+      ${mcqHtml}${fillHtml}`
+    : `<p class="small muted">${attempt.items.mcq.length} câu trắc nghiệm${attempt.items.essay.length ? ` (${attempt.items.essay.length ? 7 : 10} điểm) + ${attempt.items.essay.length} câu tự luận (3 điểm)` : ' (10 điểm)'}. Câu hỏi xếp từ dễ đến khó. Bài được lưu nháp tự động.</p>
+    <h2 style="margin-top:14px">Phần 1. Trắc nghiệm</h2>${mcqHtml}${fillHtml}
+    ${essayHtml ? `<h2 style="margin-top:18px">Phần 2. Tự luận</h2>${essayHtml}` : ''}`}
     <div class="sticky-submit"><span class="small muted" id="progress"></span><span class="spacer"></span><button class="btn primary" id="btnSubmit">Nộp bài</button></div>
   </div>`;
   math($app);
 
   const t0 = Date.parse(attempt.startedAt);
-  const tick = () => { const sec = Math.max(0, Math.round((Date.now() - t0) / 1000)); const el = document.getElementById('timer'); if (el) el.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
-  tick(); const iv = setInterval(tick, 1000); onCleanup(() => { clearInterval(iv); clearTimeout(saveTimer); });
-  const updProgress = () => { $app.querySelector('#progress').textContent = `Đã làm ${Object.keys(attempt.answers).length}/${attempt.items.mcq.length} câu trắc nghiệm`; };
+  const limit = exam && L.exam?.minutes ? L.exam.minutes * 60 : 0;   // đề thi: đếm ngược
+  let submitting = false;
+  const mmss = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const tick = () => {
+    const sec = Math.max(0, Math.round((Date.now() - t0) / 1000)); const el = document.getElementById('timer'); if (!el) return;
+    if (!limit) { el.textContent = mmss(sec); return; }
+    const left = Math.max(0, limit - sec);
+    el.textContent = '⏳ ' + mmss(left);
+    el.classList.toggle('warn', left <= 300); el.classList.toggle('accent', left > 300);
+    if (left === 0 && !submitting) { toast('Hết giờ! Bài được nộp tự động.', 4000); doSubmit(); }
+  };
+  const iv = setInterval(tick, 1000); onCleanup(() => { clearInterval(iv); clearTimeout(saveTimer); });
+  const updProgress = () => { $app.querySelector('#progress').textContent = exam || attempt.items.fill.length ? `Đã làm ${answered()}/${nQ} câu` : `Đã làm ${Object.keys(attempt.answers).length}/${attempt.items.mcq.length} câu trắc nghiệm`; };
   updProgress();
+  $app.querySelectorAll('.q[data-fill]').forEach(q => q.querySelector('input').addEventListener('input', e => {
+    attempt.fill[q.dataset.fill] = e.target.value; updProgress(); saveDraft();
+  }));
 
   $app.querySelectorAll('.q[data-ref]').forEach(q => q.addEventListener('change', e => {
     attempt.answers[q.dataset.ref] = +e.target.value;
@@ -404,19 +446,24 @@ async function viewQuiz(lessonId, setId, query) {
     });
     q.querySelector('[data-rmimg]').addEventListener('click', () => { delete ans().image; q.querySelector('.photo-preview').innerHTML = ''; q.querySelector('[data-rmimg]').hidden = true; saveDraft(); });
   });
-  $app.querySelector('#btnSubmit').onclick = async () => {
-    const missing = attempt.items.mcq.length - Object.keys(attempt.answers).length;
-    const emptyEssay = attempt.items.essay.filter(it => !attempt.essay[it.ref]?.text?.trim() && !attempt.essay[it.ref]?.image).length;
-    const warn = [missing && `${missing} câu trắc nghiệm chưa chọn`, emptyEssay && `${emptyEssay} câu tự luận chưa làm`].filter(Boolean).join(', ');
-    if (!confirm(warn ? `Con còn ${warn}. Vẫn nộp bài?` : 'Con chắc chắn muốn nộp bài?')) return;
+  const doSubmit = async () => {
+    if (submitting) return; submitting = true;
     clearTimeout(saveTimer);
     Grade.submit(attempt);
     try {
       await Store.put('attempts', attempt);
       await Store.del('drafts', draftId).catch(() => { });
       location.hash = '#/attempt/' + attempt.id;
-    } catch (e) { toast(e.message, 5000); }
+    } catch (e) { submitting = false; attempt.status = 'draft'; toast(e.message, 5000); }
   };
+  $app.querySelector('#btnSubmit').onclick = () => {
+    const missing = nQ - answered();
+    const emptyEssay = attempt.items.essay.filter(it => !attempt.essay[it.ref]?.text?.trim() && !attempt.essay[it.ref]?.image).length;
+    const warn = [missing && `${missing} câu chưa làm`, emptyEssay && `${emptyEssay} câu tự luận chưa làm`].filter(Boolean).join(', ');
+    if (!confirm(warn ? `Con còn ${warn}. Vẫn nộp bài?` : 'Con chắc chắn muốn nộp bài?')) return;
+    doSubmit();
+  };
+  tick();
 }
 
 // ================= KẾT QUẢ =================
@@ -429,16 +476,33 @@ async function viewAttempt(id) {
   const isParent = s.role === 'parent';
   let student = null;
   if (isParent) student = (await Store.list('students')).find(x => x.id === a.studentId);
+  const exam = L?.kind === 'exam';
+  const fillItems = a.items.fill || [];
+  const allItems = [...a.items.mcq, ...fillItems];
   const mcq = a.items.mcq.map((it, i) => {
     const c = Content.get(it.ref); if (!c) return '';
     const chosen = a.answers[it.ref]; const ok = Grade.isCorrect(a, it);
-    return `<div class="q"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${c.q.q}</span></div>
+    return `${topicHead(allItems, i)}<div class="q"><div class="qhead"><span class="qnum">Câu ${i + 1}.</span><span>${c.q.q}</span></div>
       <div class="opts">${it.perm.map((orig, d) => {
       const cls = orig === c.q.answer ? 'correct' : (d === chosen ? 'wrong' : '');
       const mark = orig === c.q.answer ? ' ✓' : (d === chosen ? ' ✗' : '');
       return `<div class="opt ${cls}"><span class="letter">${LETTERS[d]}.</span><span>${c.q.options[orig]}</span><b>${mark}</b></div>`;
     }).join('')}</div>
-      <div class="explain"><span class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Đúng' : chosen == null ? '✗ Chưa làm' : '✗ Sai'}</span> — ${c.q.explain}</div></div>`;
+      <div class="explain"><span class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Đúng' : chosen == null ? '✗ Chưa làm' : '✗ Sai'}</span> — ${exam ? '<b>Lời giải:</b> ' : ''}${c.q.explain}</div></div>`;
+  }).join('');
+  const fill = fillItems.map((it, i) => {
+    const c = Content.get(it.ref); if (!c) return '';
+    const n = a.items.mcq.length + i;
+    const given = (a.fill?.[it.ref] || '').trim(); const ok = Grade.isFillCorrect(a, it);
+    const ov = Grade.fillOverride(a, it.ref);
+    return `${topicHead(allItems, n)}<div class="q"><div class="qhead"><span class="qnum">Câu ${n + 1}.</span><span>${c.q.q}</span></div>
+      <div class="opt ${ok ? 'correct' : given ? 'wrong' : ''}"><span>Con điền: <b>${given ? esc(given) : '(bỏ trống)'}</b></span><b>${ok ? ' ✓' : given ? ' ✗' : ''}</b></div>
+      ${ok ? '' : `<div class="opt correct"><span>Đáp án đúng: <b>${fillShown(c.q)}</b></span></div>`}
+      ${ov != null ? `<p class="small muted">👪 Phụ huynh đã chỉnh: tính là ${ov ? 'đúng' : 'sai'}.</p>` : ''}
+      ${isParent && given ? `<div class="row small" style="margin-top:6px"><span class="muted">Máy chấm chưa đúng?</span>
+        <button class="btn small" data-ov="${esc(it.ref)}" data-v="${ok ? 0 : 1}">${ok ? 'Tính là sai' : 'Tính là đúng'}</button>
+        ${ov != null ? `<button class="btn small" data-ov="${esc(it.ref)}" data-v="">Bỏ chỉnh, để máy chấm</button>` : ''}</div>` : ''}
+      <div class="explain"><span class="verdict ${ok ? 'good' : 'bad'}">${ok ? '✓ Đúng' : given ? '✗ Sai' : '✗ Chưa làm'}</span> — <b>Lời giải:</b> ${c.q.explain}</div></div>`;
   }).join('');
   const essay = a.items.essay.map((it, i) => {
     const c = Content.get(it.ref); if (!c) return '';
@@ -460,11 +524,14 @@ async function viewAttempt(id) {
         <div><h1 style="margin-bottom:4px">${esc(Grade.setName(a.lessonId, a.setId))}</h1>
           <div class="small muted">Nộp lúc ${fmtDate(a.submittedAt)} · ${fmtDur(a.durationSec)}</div></div>
         <span class="spacer"></span>
-        <div style="text-align:right"><div class="score-big" style="color:${color}">${a.status === 'pending' ? fmt(a.mcqResult.score) + '<span style="font-size:1rem">+?</span>' : fmt(a.score)}</div><div class="small muted">/ 10 điểm</div></div>
+        <div style="text-align:right">${exam
+      ? `<div class="score-big" style="color:${color}">${Grade.examPoints(a)}</div><div class="small muted">/ ${Grade.examMax(a)} điểm (≈ ${fmt(a.score)}/10)</div>`
+      : `<div class="score-big" style="color:${color}">${a.status === 'pending' ? fmt(a.mcqResult.score) + '<span style="font-size:1rem">+?</span>' : fmt(a.score)}</div><div class="small muted">/ 10 điểm</div>`}</div>
       </div>
       <p><b>${cheer}</b></p>
       <div class="stats">
-        <div class="stat"><div class="v">${a.mcqResult.correct}/${a.mcqResult.total}</div><div class="l">câu trắc nghiệm đúng (${fmt(a.mcqResult.score)}đ)</div></div>
+        <div class="stat"><div class="v">${a.mcqResult.correct}/${a.mcqResult.total}</div><div class="l">${exam ? 'câu đúng' : `câu trắc nghiệm đúng (${fmt(a.mcqResult.score)}đ)`}</div></div>
+        ${exam ? Object.entries(TOPICS).map(([k, name]) => { const its = allItems.filter(it => Content.get(it.ref)?.q.topic === k); if (!its.length) return ''; const ok = its.filter(it => a.mcqResult.detail[it.ref]).length; return `<div class="stat"><div class="v">${ok}/${its.length}</div><div class="l">${esc(name)}</div></div>`; }).join('') : ''}
         ${a.items.essay.length ? `<div class="stat"><div class="v">${a.status === 'pending' ? '?' : fmt(a.essayScore)}</div><div class="l">điểm tự luận / 3</div></div>` : ''}
       </div>
       <div class="row" style="margin-top:12px">
@@ -473,9 +540,18 @@ async function viewAttempt(id) {
         ${isParent && a.status === 'graded' && a.items.essay.length ? `<a class="btn" href="#/grade/${a.id}">Sửa điểm</a>` : ''}
       </div>
     </div>
-    <div class="card"><h2>Phần 1. Trắc nghiệm</h2>${mcq}</div>
+    ${exam ? `<div class="card"><h2>Bài làm và lời giải</h2>${mcq}${fill}</div>`
+      : `<div class="card"><h2>Phần 1. Trắc nghiệm</h2>${mcq}${fill}</div>`}
     ${essay ? `<div class="card"><h2>Phần 2. Tự luận</h2>${essay}</div>` : ''}`;
   math($app);
+  // Phụ huynh chỉnh kết quả câu điền đáp án (khi con viết đúng nhưng khác dạng đáp án)
+  $app.querySelectorAll('[data-ov]').forEach(b => b.onclick = async () => {
+    a.essayGrades = a.essayGrades || {};
+    if (b.dataset.v === '') delete a.essayGrades[b.dataset.ov];
+    else a.essayGrades[b.dataset.ov] = { fill: true, points: +b.dataset.v, by: 'parent', at: Store.now() };
+    Grade.recompute(a);
+    try { await Store.put('attempts', a); toast('Đã cập nhật điểm'); viewAttempt(id); } catch (e) { toast(e.message); }
+  });
 }
 
 // ================= CHẤM BÀI (phụ huynh) =================
@@ -872,6 +948,7 @@ function pAssign({ students, attempts, assignments, reads, box, query, filtered 
       const lessonId = box.querySelector('#aUnit').value, type = box.querySelector('#aType').value;
       const L = Content.lessons[lessonId];
       if (type === 'custom') return showPicker(lessonId);
+      if (L.kind === 'exam' && type === 'mix') return toast('Đề thi không có Đề trộn – chọn Đề 1 hoặc Đề tự chọn câu');
       if (/^d\d$/.test(type) && !L.sets.some(s => s.id === type)) return toast('Bài này không có ' + type.replace('d', 'Đề '));
       draft.items.push(type === 'theory' ? { type, lessonId } : { type: 'set', lessonId, setId: type });
       if (!draft.title) draft.title = Content.unitTitle(lessonId);
@@ -900,7 +977,7 @@ function pAssign({ students, attempts, assignments, reads, box, query, filtered 
     const wrong = new Set();
     for (const a of attempts.filter(a => a.lessonId === lessonId && draft.studentIds.includes(a.studentId)))
       for (const [ref, ok] of Object.entries(a.mcqResult?.detail || {})) if (!ok) wrong.add(ref);
-    const all = L.sets.flatMap(st => [...st.mcq.map(q => ({ q, st, kind: 'mcq' })), ...(st.essay || []).map(q => ({ q, st, kind: 'essay' }))]);
+    const all = L.sets.flatMap(st => [...(st.mcq || []).map(q => ({ q, st, kind: 'mcq' })), ...(st.fill || []).map(q => ({ q, st, kind: 'fill' })), ...(st.essay || []).map(q => ({ q, st, kind: 'essay' }))]);
     const pk = box.querySelector('#picker');
     pk.innerHTML = `<div class="card tight" style="margin-top:10px"><div class="row"><b>Chọn câu – ${esc(L.title)}</b><span class="spacer"></span>
         <select id="pLv" style="width:auto"><option value="">Mọi mức</option><option value="de">Dễ</option><option value="vua">Vừa</option><option value="kho">Khó</option></select>
@@ -917,7 +994,7 @@ function pAssign({ students, attempts, assignments, reads, box, query, filtered 
     pk.querySelector('#pOk').onclick = () => {
       const refs = [...pk.querySelectorAll('.qpick input:checked')].map(i => i.value);
       if (!refs.length) return toast('Chưa chọn câu nào');
-      refs.sort((a, b) => (Content.get(a).kind === 'essay') - (Content.get(b).kind === 'essay') || LEVEL[Content.get(a).q.level] - LEVEL[Content.get(b).q.level]);
+      refs.sort((a, b) => (Content.get(a).kind === 'essay') - (Content.get(b).kind === 'essay') || (LEVEL[Content.get(a).q.level] ?? 1) - (LEVEL[Content.get(b).q.level] ?? 1));
       draft.items.push({ type: 'custom', lessonId, refs });
       if (!draft.title) draft.title = Content.unitTitle(lessonId);
       render();

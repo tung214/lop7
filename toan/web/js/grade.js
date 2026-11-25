@@ -10,6 +10,7 @@ const Content = {
     this.lessons[L.id] = L;
     for (const set of L.sets || []) {
       for (const q of set.mcq || []) this.index[L.id + '/' + q.id] = { lesson: L, set, q, kind: 'mcq' };
+      for (const q of set.fill || []) this.index[L.id + '/' + q.id] = { lesson: L, set, q, kind: 'fill' };
       for (const q of set.essay || []) this.index[L.id + '/' + q.id] = { lesson: L, set, q, kind: 'essay' };
     }
     this.check(L);
@@ -21,6 +22,10 @@ const Content = {
       for (const q of set.mcq || []) {
         if (ids.has(q.id)) this.errors.push(`${L.id}: trùng id ${q.id}`); ids.add(q.id);
         if (!Array.isArray(q.options) || q.options.length !== 4 || !(q.answer >= 0 && q.answer < 4)) this.errors.push(`${L.id}/${q.id}: phương án/đáp án sai`);
+      }
+      for (const q of set.fill || []) {
+        if (ids.has(q.id)) this.errors.push(`${L.id}: trùng id ${q.id}`); ids.add(q.id);
+        if (!Array.isArray(q.answers) || !q.answers.length) this.errors.push(`${L.id}/${q.id}: thiếu answers`);
       }
       let pts = 0;
       for (const e of set.essay || []) {
@@ -39,7 +44,11 @@ const Content = {
     for (const ch of window.TOC) for (const u of ch.units) if (u.id === id) return u.title;
     return this.lessons[id]?.title || id;
   },
-  chapterOf(id) { const m = /^c(\d+)-/.exec(id); return m ? +m[1] : 0; },
+  chapterOf(id) {
+    for (const ch of window.TOC) if (ch.units.some(u => u.id === id)) return ch.chapter;
+    const m = /^c(\d+)-/.exec(id); return m ? +m[1] : 0;
+  },
+  isExam(id) { return this.lessons[id]?.kind === 'exam'; },
 };
 window.registerLesson = L => Content.register(L);
 
@@ -57,28 +66,68 @@ const Grade = {
 
   // Tạo lượt làm mới. refs: danh sách ref cho đề trộn / tự chọn
   newAttempt({ studentId, lessonId, setId, assignmentId = null, itemIndex = null, refs = null }) {
-    let mcqRefs = [], essayRefs = [];
+    let mcqRefs = [], fillRefs = [], essayRefs = [];
     if (refs) {
-      for (const r of refs) { const it = Content.get(r); if (!it) continue; (it.kind === 'mcq' ? mcqRefs : essayRefs).push(r); }
+      for (const r of refs) { const it = Content.get(r); if (!it) continue; (it.kind === 'mcq' ? mcqRefs : it.kind === 'fill' ? fillRefs : essayRefs).push(r); }
     } else {
       const set = Content.set(lessonId, setId);
       if (!set) throw new Error('Không tìm thấy đề');
-      mcqRefs = set.mcq.map(q => lessonId + '/' + q.id);
+      mcqRefs = (set.mcq || []).map(q => lessonId + '/' + q.id);
+      fillRefs = (set.fill || []).map(q => lessonId + '/' + q.id);
       essayRefs = (set.essay || []).map(q => lessonId + '/' + q.id);
     }
+    const exam = Content.isExam(lessonId);   // đề thi (TIMO): giữ nguyên thứ tự A–D như đề gốc
     return {
       id: Store.uid('at-'), studentId, lessonId, setId, assignmentId, itemIndex,
-      items: { mcq: mcqRefs.map(ref => ({ ref, perm: shuffle([0, 1, 2, 3]) })), essay: essayRefs.map(ref => ({ ref })) },
-      answers: {}, essay: {}, essayGrades: {},
+      items: { mcq: mcqRefs.map(ref => ({ ref, perm: exam ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) })), fill: fillRefs.map(ref => ({ ref })), essay: essayRefs.map(ref => ({ ref })) },
+      answers: {}, fill: {}, essay: {}, essayGrades: {},
       startedAt: Store.now(), status: 'draft',
     };
   },
+
+  // ---------- Câu điền đáp án ----------
+  // Chuẩn hoá: bỏ dấu cách, chữ thường, dấu trừ/nhân thống nhất, dấu phẩy thập phân → chấm
+  normFill(s) {
+    return String(s ?? '').trim().toLowerCase()
+      .replace(/[−–—]/g, '-').replace(/[×·∙*]/g, '').replace(/\s+/g, '')
+      .replace(/(\d),(\d)/g, '$1.$2').replace(/^\$|\$$/g, '').replace(/[.。]$/, '');
+  },
+  // Giá trị số nếu là số / phân số / hỗn số kiểu "2 1/3" (trả về null nếu không phải số)
+  numFill(s) {
+    let t = String(s ?? '').trim().replace(/[−–—]/g, '-').replace(/(\d),(\d)/g, '$1.$2').replace(/(\d) (?=\d{3}\b)/g, '$1');   // "1 100" → 1100 (chỉ dấu cách là phân cách nghìn)
+    let m;
+    if ((m = /^(-?)(\d+)\s+(\d+)\/(\d+)$/.exec(t))) return (m[1] ? -1 : 1) * (+m[2] + +m[3] / +m[4]);
+    t = t.replace(/\s+/g, '');
+    if ((m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(t))) return +m[2] ? +m[1] / +m[2] : null;
+    if (/^-?\d+(?:\.\d+)?$/.test(t)) return +t;
+    return null;
+  },
+  fillMatches(input, answers) {
+    if (input == null || !String(input).trim()) return false;
+    const n = this.numFill(input), s = this.normFill(input);
+    return (answers || []).some(ans => {
+      const na = this.numFill(ans);
+      if (n != null && na != null) return Math.abs(n - na) < 1e-9 * Math.max(1, Math.abs(na));
+      return this.normFill(ans) === s;
+    });
+  },
+  // Câu điền: phụ huynh có thể sửa kết quả máy chấm → lưu trong essayGrades[ref] = { fill: true, points: 1|0 }
+  // (essayGrades là phần chỉ phụ huynh ghi được trên server)
+  fillOverride(a, ref) { const g = a.essayGrades?.[ref]; return g && g.fill ? !!g.points : null; },
+  isFillCorrect(a, item) {
+    const ov = this.fillOverride(a, item.ref);
+    if (ov != null) return ov;
+    return this.fillMatches(a.fill?.[item.ref], Content.get(item.ref)?.q.answers);
+  },
+  // Điểm theo thang của đề thi (TIMO: mỗi câu 4 điểm)
+  examPoints(a) { const L = Content.lessons[a.lessonId]; return (a.mcqResult?.correct || 0) * (L?.exam?.points || 4); },
+  examMax(a) { const L = Content.lessons[a.lessonId]; return (a.mcqResult?.total || 0) * (L?.exam?.points || 4); },
 
   // Đề trộn: 10 câu từ Đề 1–3, ưu tiên câu từng làm sai; 1 bộ tự luận ngẫu nhiên
   mixRefs(lessonId, history) {
     const L = Content.lessons[lessonId];
     const base = L.sets.filter(s => !s.advanced);
-    const pool = base.flatMap(s => s.mcq.map(q => lessonId + '/' + q.id));
+    const pool = base.flatMap(s => (s.mcq || []).map(q => lessonId + '/' + q.id));
     const wrong = new Set();
     for (const a of history) for (const [ref, ok] of Object.entries(a.mcqResult?.detail || {})) if (!ok) wrong.add(ref);
     const picked = [...shuffle(pool.filter(r => wrong.has(r))), ...shuffle(pool.filter(r => !wrong.has(r)))].slice(0, 10);
@@ -94,13 +143,16 @@ const Grade = {
   },
 
   // Tính lại điểm. Trắc nghiệm 7đ + tự luận 3đ (không có tự luận → trắc nghiệm 10đ)
+  // Câu điền đáp án được chấm tự động, tính chung với trắc nghiệm.
   recompute(a) {
-    const mcq = a.items.mcq, essay = a.items.essay;
+    const mcq = a.items.mcq, fill = a.items.fill || [], essay = a.items.essay;
     const mcqMax = essay.length ? 7 : 10;
     if (a.status !== 'draft') {
       const detail = {}; let correct = 0;
       for (const it of mcq) { const ok = this.isCorrect(a, it); detail[it.ref] = ok; if (ok) correct++; }
-      a.mcqResult = { correct, total: mcq.length, score: round2(mcq.length ? correct / mcq.length * mcqMax : 0), detail };
+      for (const it of fill) { const ok = this.isFillCorrect(a, it); detail[it.ref] = ok; if (ok) correct++; }
+      const total = mcq.length + fill.length;
+      a.mcqResult = { correct, total, score: round2(total ? correct / total * mcqMax : 0), detail };
     }
     const essayMax = essay.reduce((s, it) => s + (Content.get(it.ref)?.q.maxPoints || 0), 0);
     const graded = essay.filter(it => a.essayGrades?.[it.ref] != null);

@@ -63,4 +63,34 @@ registerLesson({
 - Được dùng HTML đơn giản (`<b>`, `<br>`, `<ul><li>`, `<table>`) và SVG nội tuyến cho hình vẽ.
 - Id câu hỏi không trùng trong cùng một file.
 
+## Đề thi (kind `"exam"`, ví dụ ôn thi TIMO)
+File trong `content/timo/`, id `timo-vl1` … `timo-vl7` (Vòng loại), `timo-qg1` … `timo-qg7` (Vòng quốc gia). Mỗi file **một đề** (một set `d1`).
+Khác bài học: không xáo thứ tự A–D (giữ như đề gốc), câu giữ nguyên thứ tự đề gốc, có đồng hồ đếm ngược, tính điểm theo thang của đề.
+
+```js
+registerLesson({
+  id: "timo-vl1", chapter: 100, kind: "exam",
+  title: "TIMO Vòng loại – Đề số 1",
+  exam: { round: "Vòng loại TIMO", minutes: 60, points: 4, count: 25 },   // Vòng quốc gia: minutes 90
+  source: "Bộ đề ôn thi TIMO Khối 7 (FERMAT) – đề tr.5–8, lời giải tr.55–60",
+  theory: [ { heading: "Thể lệ", html: "25 câu · 60 phút · …" } ],          // đoạn giới thiệu ngắn (không bắt buộc)
+  sets: [{ id: "d1", name: "Đề số 1",
+    mcq: [   // Vòng loại: trắc nghiệm
+      { id: "q1", topic: "logic", level: "de", source: "TIMO VL Đề 1 – câu 1",
+        q: "Có bao nhiêu số nguyên tố có 2 chữ số mà có chứa chữ số 3?<span class=\"en\">How many 2-digit prime numbers containing digit 3 are there?</span>",
+        options: ["$7$", "$8$", "$9$", "$6$"], answer: 1,
+        explain: "Lời giải chi tiết …" } ],
+    fill: [  // Vòng quốc gia: điền đáp án, chấm tự động
+      { id: "q1", topic: "logic", level: "vua", source: "TIMO VQG Đề 1 – câu 1",
+        q: "…", answers: ["40"],          // các cách viết được chấp nhận; số/phân số/thập phân so theo GIÁ TRỊ (3/4 = 0,75)
+        shown: "$40$",                    // (tuỳ chọn) cách hiển thị đáp án, có thể dùng KaTeX
+        unit: "chiếc",                    // (tuỳ chọn) đơn vị hiện sau ô nhập
+        explain: "Lời giải chi tiết …" } ]
+  }]
+});
+```
+- `topic`: `logic` (Tư duy logic) · `algebra` (Số học/Đại số) · `number` (Lý thuyết số) · `geometry` (Hình học) · `combi` (Tổ hợp).
+- Đáp án dạng biểu thức (vd phân tích nhân tử) so theo chuỗi sau khi bỏ dấu cách → liệt kê đủ các cách viết, ví dụ `["(x+8)(x-13)", "(x-13)(x+8)"]`. Phụ huynh vẫn bấm "Tính là đúng" được nếu máy chấm sót.
+- Hình minh hoạ: ảnh PNG trong `content/timo/img/`, chèn `<img class="fig" src="content/timo/img/vl1-q03.png" alt="Hình câu 3">` (đường dẫn tính từ `index.html`; validator báo nếu thiếu file).
+
 Kiểm tra: `node tools/validate.js` (quét cả các thư mục chương; báo lỗi định dạng, đáp án, công thức KaTeX hỏng, bài `ready` mà thiếu file).

@@ -49,6 +49,12 @@ Menu **Bài học** cho phụ huynh xem trước mọi đề kèm đáp án.
 - Mỗi lần làm, thứ tự đáp án A/B/C/D được xáo; câu hỏi luôn xếp từ dễ đến khó.
 - **Đề 4 – Nâng cao** mở khi con đạt ≥ 8 điểm ở một trong Đề 1–3. **Đề trộn** mở khi làm xong Đề 1–3 (ưu tiên câu từng sai).
 
+## Ôn thi Olympic TIMO
+- Mục **🏆 Ôn thi Olympic Toán TIMO** ở cuối mục lục: 7 đề Vòng loại (25 câu trắc nghiệm, 60 phút) và 7 đề Vòng quốc gia (25 câu điền đáp án, 90 phút). Mỗi câu đúng 4 điểm, tối đa 100.
+- Bấm vào đề là đồng hồ đếm ngược; hết giờ bài tự nộp. Nộp xong hiện ngay đúng/sai và **lời giải chi tiết** từng câu, kèm số câu đúng theo 5 chủ đề.
+- Câu điền đáp án được chấm tự động (hiểu `2,5` = `2.5` = `5/2`). Nếu con ghi đúng nhưng khác dạng (vd biểu thức viết theo thứ tự khác), phụ huynh mở bài làm → **Tính là đúng**.
+- Phụ huynh giao đề TIMO như bài thường (Giao bài → chọn đề → "Đề 1"), hoặc "Đề tự chọn câu" để luyện riêng một chủ đề.
+
 ## Lưu ý
 - PIN chỉ để các con không vào nhầm/làm hộ nhau, **không phải bảo mật**.
 - Nội dung bài học nằm trong `web/content/` (định dạng xem `web/content/FORMAT.md`). Sửa xong chạy `node web/tools/validate.js` để kiểm tra (máy mới clone về: chạy `cd web/tools && npm install` một lần trước).
