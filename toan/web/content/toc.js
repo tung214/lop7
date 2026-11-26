@@ -45,6 +45,26 @@ window.TOC = [
     { id: "c5-lt1", title: "Luyện tập chung (Bài 17–19)", ready: true },
     { id: "c5-on",  title: "Ôn tập chương V", ready: true },
   ]},
+  // ===== Tập 2 =====
+  { chapter: 6, title: "Chương VI. Tỉ lệ thức và đại lượng tỉ lệ", dir: "c6", units: [
+    { id: "c6-b20", title: "Bài 20. Tỉ lệ thức", ready: true },
+    { id: "c6-b21", title: "Bài 21. Tính chất của dãy tỉ số bằng nhau", ready: true },
+    { id: "c6-lt1", title: "Luyện tập chung (Bài 20–21)", ready: true },
+    { id: "c6-b22", title: "Bài 22. Đại lượng tỉ lệ thuận", ready: true },
+    { id: "c6-b23", title: "Bài 23. Đại lượng tỉ lệ nghịch", ready: true },
+    { id: "c6-lt2", title: "Luyện tập chung (Bài 22–23)", ready: true },
+    { id: "c6-on",  title: "Ôn tập chương VI", ready: true },
+  ]},
+  { chapter: 7, title: "Chương VII. Biểu thức đại số và đa thức một biến", dir: "c7", units: [
+    { id: "c7-b24", title: "Bài 24. Biểu thức đại số", ready: true },
+    { id: "c7-b25", title: "Bài 25. Đa thức một biến", ready: true },
+    { id: "c7-b26", title: "Bài 26. Phép cộng và phép trừ đa thức một biến", ready: true },
+    { id: "c7-lt1", title: "Luyện tập chung (Bài 24–26)", ready: true },
+    { id: "c7-b27", title: "Bài 27. Phép nhân đa thức một biến", ready: true },
+    { id: "c7-b28", title: "Bài 28. Phép chia đa thức một biến", ready: true },
+    { id: "c7-lt2", title: "Luyện tập chung (Bài 27–28)", ready: true },
+    { id: "c7-on",  title: "Ôn tập chương VII", ready: true },
+  ]},
   // Đề thi ôn luyện (kind "exam") – chapter 100 để không trùng số chương của Tập 2
   { chapter: 100, title: "🏆 Ôn thi Olympic Toán TIMO – Khối 7", dir: "timo", units: [
     { id: "timo-vl1", title: "TIMO Vòng loại – Đề số 1", ready: true },
