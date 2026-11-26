@@ -65,6 +65,12 @@ window.TOC = [
     { id: "c7-lt2", title: "Luyện tập chung (Bài 27–28)", ready: true },
     { id: "c7-on",  title: "Ôn tập chương VII", ready: true },
   ]},
+  { chapter: 8, title: "Chương VIII. Làm quen với biến cố và xác suất của biến cố", dir: "c8", units: [
+    { id: "c8-b29", title: "Bài 29. Làm quen với biến cố", ready: true },
+    { id: "c8-b30", title: "Bài 30. Làm quen với xác suất của biến cố", ready: true },
+    { id: "c8-lt1", title: "Luyện tập chung (Bài 29–30)", ready: true },
+    { id: "c8-on",  title: "Ôn tập chương VIII", ready: true },
+  ]},
   // Đề thi ôn luyện (kind "exam") – chapter 100 để không trùng số chương của Tập 2
   { chapter: 100, title: "🏆 Ôn thi Olympic Toán TIMO – Khối 7", dir: "timo", units: [
     { id: "timo-vl1", title: "TIMO Vòng loại – Đề số 1", ready: true },
