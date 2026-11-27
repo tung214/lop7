@@ -71,6 +71,16 @@ window.TOC = [
     { id: "c8-lt1", title: "Luyện tập chung (Bài 29–30)", ready: true },
     { id: "c8-on",  title: "Ôn tập chương VIII", ready: true },
   ]},
+  { chapter: 9, title: "Chương IX. Quan hệ giữa các yếu tố trong tam giác", dir: "c9", units: [
+    { id: "c9-b31", title: "Bài 31. Quan hệ giữa góc và cạnh đối diện trong một tam giác", ready: true },
+    { id: "c9-b32", title: "Bài 32. Quan hệ giữa đường vuông góc và đường xiên", ready: true },
+    { id: "c9-b33", title: "Bài 33. Quan hệ giữa ba cạnh của một tam giác", ready: true },
+    { id: "c9-lt1", title: "Luyện tập chung (Bài 31–33)", ready: true },
+    { id: "c9-b34", title: "Bài 34. Sự đồng quy của ba đường trung tuyến, ba đường phân giác trong một tam giác", ready: true },
+    { id: "c9-b35", title: "Bài 35. Sự đồng quy của ba đường trung trực, ba đường cao trong một tam giác", ready: true },
+    { id: "c9-lt2", title: "Luyện tập chung (Bài 34–35)", ready: true },
+    { id: "c9-on",  title: "Ôn tập chương IX", ready: true },
+  ]},
   // Đề thi ôn luyện (kind "exam") – chapter 100 để không trùng số chương của Tập 2
   { chapter: 100, title: "🏆 Ôn thi Olympic Toán TIMO – Khối 7", dir: "timo", units: [
     { id: "timo-vl1", title: "TIMO Vòng loại – Đề số 1", ready: true },

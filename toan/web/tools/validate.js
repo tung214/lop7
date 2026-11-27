@@ -36,11 +36,17 @@ function checkMath(file, where, s) {
     const tex = m[1] ?? m[2];
     try { katex.renderToString(tex, { throwOnError: true, displayMode: !!m[1] }); }
     catch (e) { err(file, `${where}: KaTeX lỗi "${tex.slice(0, 60)}" → ${e.message.split('\n')[0]}`); }
+    // "\perp", "\widehat"… viết một dấu \ trong chuỗi JS thì mất \ → KaTeX hiện chữ "perp"
+    const lost = tex.match(/(?:^|[^\\a-zA-Z])(widehat|frac|dfrac|cdot|perp|sqrt|Rightarrow|Leftrightarrow|overline|parallel|approx|infty|notin|widetilde)(?![a-zA-Z])/);
+    if (lost) err(file, `${where}: "${lost[1]}" thiếu dấu \\ (trong chuỗi JS viết "\\\\${lost[1]}")`);
   }
   const stripped = s.replace(re, '');
   if (stripped.includes('$')) err(file, `${where}: dấu $ lẻ (thiếu cặp)`);
   // &#36; / &dollar; hiển thị thành "$" và bị KaTeX auto-render hiểu là dấu mở công thức → viết "dollars"/"đô la"
   if (/&#0*36;|&dollar;|&#x0*24;/i.test(s)) err(file, `${where}: không dùng &#36; cho ký hiệu đô la (viết "đô la"/"dollars")`);
+  // "\t", "\b", "\f", "\v" trong chuỗi JS là ký tự điều khiển → lệnh \text, \beta, \frac, \vec... bị hỏng (phải viết "\\text")
+  const ctl = s.match(/([\t\b\f\v])(\w{0,10})/);
+  if (ctl) { const w = { '\t': 't', '\b': 'b', '\f': 'f', '\v': 'v' }[ctl[1]] + ctl[2]; err(file, `${where}: "\\${w}" bị hiểu thành ký tự điều khiển – trong chuỗi JS viết "\\\\${w}"`); }
 }
 
 const LEVELS = { de: 0, vua: 1, kho: 2 };

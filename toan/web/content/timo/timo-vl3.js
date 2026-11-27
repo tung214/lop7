@@ -27,7 +27,7 @@ registerLesson({
         explain: "Mỗi chất có $52 : 4 = 13$ lá.<br>Trường hợp xấu nhất: rút được toàn bộ lá của 2 chất ($2 \\times 13 = 26$ lá) mà vẫn chỉ có 2 chất khác nhau.<br>Khi đó rút thêm 1 lá bất kì thì lá đó chắc chắn thuộc chất thứ ba.<br>Vậy cần rút ít nhất $2 \\times 13 + 1 = 27$ lá." },
       { id: "q5", topic: "logic", level: "de", source: "TIMO VL Đề 3 – câu 5",
         q: "Một cửa hàng quần áo có 2 chương trình khuyến mãi. Chương trình “Black Friday” giảm giá 20% cho tất cả sản phẩm. Chương trình “Mix and Match” giảm giá 50% cho mỗi sản phẩm thứ hai có giá rẻ hơn sản phẩm đầu tiên. Anna mua một chiếc áo giá 28 đô-la và một chiếc váy giá 12 đô-la. Nếu cô ấy chỉ được chọn 1 chương trình giảm giá, hãy tìm số tiền ít nhất mà cô ấy phải trả.<span class=\"en\">A clothing store has 2 types of sale promotion. The “Black Friday” program offers 20% off for all items. The “Mix and Match” program offers 50% off for every cheaper second item. Anna buys a 28-dollar shirt and a 12-dollar skirt. If she can choose only one sale promotion, find the best price for her purchase.</span>",
-        options: ["$\\text{\textdollar}26$", "$\\text{\textdollar}34$", "$\\text{\textdollar}32$", "$\\text{\textdollar}20$"], answer: 2,
+        options: ["$\\text{\\textdollar}26$", "$\\text{\\textdollar}34$", "$\\text{\\textdollar}32$", "$\\text{\\textdollar}20$"], answer: 2,
         explain: "• Chọn “Black Friday”: cả hai món giảm 20%, Anna trả $28 \\times 80\\% + 12 \\times 80\\% = 22{,}4 + 9{,}6 = 32$ (đô-la).<br>• Chọn “Mix and Match”: món rẻ hơn (váy 12 đô-la) giảm 50%, Anna trả $28 + 12 \\times 50\\% = 28 + 6 = 34$ (đô-la).<br>Vậy số tiền ít nhất Anna phải trả là $32$ đô-la." },
 
       // ===== Đại số =====
